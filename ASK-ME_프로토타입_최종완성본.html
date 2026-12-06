@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>ASK-ME 프로토타입</title>
+<style>
+  :root{
+    --page:#F6F2E7;
+    --card:#FFFFFF;
+    --border:#E3DCC8;
+    --ink:#1F2A37;
+    --muted:#6B7280;
+    --amber-bg:#FBEEDD; --amber-line:#E9A23B; --amber-text:#8A5A0B;
+    --coral-bg:#FBE7E3; --coral-line:#D9694F; --coral-text:#9A3B22;
+    --green-bg:#E8F3E7; --green-line:#4F9A63; --green-text:#276B3B;
+    --navy-bg:#EAF0FA; --navy-line:#4A6FA5; --navy-text:#2C4A78;
+    --gray-hatch:#EDE9DC;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background-color:var(--page);
+    background-image:radial-gradient(circle,#00000009 1px, transparent 1px);
+    background-size:22px 22px;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 32px 60px;}
+  .brandline{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.3px;margin-bottom:10px;}
+  .topnav{display:flex;gap:8px;margin-bottom:22px;}
+  .topnav button{
+    padding:9px 16px;border-radius:8px;border:1px solid var(--border);
+    background:var(--card);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .topnav button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .eyebrow{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px;}
+  h1{font-size:26px;margin:0 0 18px;}
+  .page{display:none;}
+  .page.active{display:block;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+  .row{display:flex;gap:16px;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  .kpi-grid-3{display:flex;gap:14px;margin-bottom:20px;}
+  .kpi-grid-3 .card{flex:1;}
+  .kpi-label{font-size:12px;color:var(--muted);margin-bottom:6px;}
+  .kpi-value{font-size:26px;font-weight:700;}
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:4px;}
+  .section-title{font-size:15px;font-weight:700;margin:26px 0 10px;display:flex;align-items:center;gap:8px;}
+  .badge-round{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--border);font-size:12px;}
+  td{padding:9px 6px;border-bottom:1px solid var(--border);}
+  .heat-table td.cell{text-align:center;vertical-align:middle;font-weight:700;font-size:15px;border:6px solid var(--page);border-radius:10px;height:66px;}
+  .heat-table th.rowlabel{width:110px;font-weight:700;color:var(--ink);font-size:12.5px;}
+  .heat-table .sub{font-size:10.5px;color:var(--muted);font-weight:400;display:block;margin-top:2px;}
+  .lvl-none{background:repeating-linear-gradient(45deg,var(--gray-hatch),var(--gray-hatch) 6px,#fff 6px,#fff 12px);color:#B4AE97;font-size:11px;font-weight:400;}
+  .lvl-low{background:#fff;}
+  .lvl-mid{background:var(--amber-bg);color:var(--amber-text);}
+  .lvl-high{background:var(--coral-bg);color:var(--coral-text);}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:10px;flex-wrap:wrap;}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .donut-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;}
+  .legend-list{margin-top:16px;font-size:13px;width:100%;}
+  .legend-list li{list-style:none;display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);}
+  .legend-list li:last-child{border-bottom:none;}
+  .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;}
+  .tag-danger{background:var(--coral-bg);color:var(--coral-text);}
+  .tag-ok{background:var(--green-bg);color:var(--green-text);}
+  .alert{border-radius:10px;padding:14px 16px;font-size:13px;margin-bottom:12px;border:1px solid;}
+  .alert-danger{background:var(--coral-bg);border-color:var(--coral-line);color:var(--coral-text);}
+  .alert p{margin:4px 0 0;color:var(--ink);font-weight:400;}
+  .btn{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);}
+  .btn-dark{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .footnote{font-size:11px;color:var(--muted);text-align:center;margin-top:30px;line-height:1.6;}
+  .mock-note{font-size:11px;color:var(--muted);background:var(--gray-hatch);display:inline-block;padding:4px 10px;border-radius:6px;margin-bottom:14px;}
+
+  /* scenario page */
+  .tabbar{display:flex;gap:8px;margin-bottom:20px;}
+  .tabbar button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--card);cursor:pointer;text-align:left;}
+  .tabbar button.active{border-color:var(--ink);background:var(--navy-bg);}
+  .tabbar .t1{font-size:13px;font-weight:700;}
+  .tabbar .t2{font-size:11px;color:var(--muted);}
+  .problem-box{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:18px;}
+  .problem-box .lbl{font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;}
+  .problem-box .txt{font-size:14.5px;line-height:1.6;margin-bottom:10px;}
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{font-size:11px;padding:4px 9px;border-radius:6px;background:var(--gray-hatch);color:var(--muted);font-weight:600;}
+  .bubble-row{display:flex;margin-bottom:8px;}
+  .bubble{max-width:72%;padding:11px 14px;border-radius:12px;font-size:13.5px;line-height:1.55;}
+  .bubble-ai{background:var(--card);border:1px solid var(--border);border-radius:12px 12px 12px 2px;}
+  .bubble-student{background:var(--ink);color:#fff;border-radius:12px 12px 2px 12px;margin-left:auto;}
+  .ai-label{font-size:11px;color:var(--muted);font-weight:700;margin:10px 0 4px 2px;}
+  .result-box{border:1px solid var(--green-line);background:var(--green-bg);border-radius:10px;padding:14px 16px;}
+  .result-box p{margin:6px 0;font-size:13px;color:var(--green-text);}
+
+  /* judgment card (symbolic reasoning) */
+  .judgment-card{border:1px solid var(--navy-line);background:var(--navy-bg);border-radius:10px;padding:12px 14px;margin:6px 0 10px;}
+  .judgment-card.hold{border-color:var(--amber-line);background:var(--amber-bg);}
+  .judgment-head{font-size:11.5px;font-weight:700;color:var(--navy-text);margin-bottom:6px;letter-spacing:.2px;}
+  .judgment-card.hold .judgment-head{color:var(--amber-text);}
+  .judgment-card table{font-size:12.5px;}
+  .judgment-card th{color:var(--navy-text);opacity:.8;font-weight:600;padding:2px 10px 2px 0;border:none;width:92px;vertical-align:top;white-space:nowrap;}
+  .judgment-card.hold th{color:var(--amber-text);}
+  .judgment-card td{padding:2px 0;border:none;}
+  .judgment-note{margin-top:8px;font-size:12px;color:var(--ink);background:rgba(255,255,255,.55);border-radius:6px;padding:7px 9px;line-height:1.5;}
+
+  /* elimination verification */
+  .elim-box{border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-top:12px;}
+  .elim-box h5{margin:0 0 10px;font-size:13px;}
+  .elim-box .q{font-size:13px;color:var(--ink);margin-bottom:8px;}
+  .elim-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .elim-btns button{font-size:12px;padding:6px 10px;border-radius:7px;border:1px solid var(--border);background:var(--card);cursor:pointer;}
+  .elim-answer{font-size:12.5px;background:var(--gray-hatch);border-radius:8px;padding:8px 10px;margin-top:2px;line-height:1.5;}
+  .elim-verdict{font-size:11.5px;font-weight:700;margin-top:4px;}
+  .elim-verdict.ok{color:var(--green-text);}
+  .elim-verdict.no{color:var(--coral-text);}
+  .hint-off{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--gray-hatch);color:var(--muted);}
+  .elim-problem{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0 10px;background:var(--card);}
+  .elim-problem .lbl{font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:4px;}
+  .elim-problem .txt{font-size:12.5px;line-height:1.55;color:var(--ink);}
+
+  /* registration / rule page */
+  .step-card{border:1px solid var(--border);border-radius:10px;padding:16px;flex:1;}
+  .step-card .n{width:22px;height:22px;border-radius:50%;background:var(--navy-bg);color:var(--navy-text);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+  .step-card h4{margin:0 0 6px;font-size:14px;}
+  .step-card p{margin:0 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .check-list li{list-style:none;display:flex;gap:8px;font-size:13px;padding:8px 0;border-bottom:1px dashed var(--border);align-items:flex-start;}
+  .check-list li:last-child{border-bottom:none;}
+  .checkmark{color:var(--green-text);font-weight:700;}
+  .problem-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .problem-card{border:1px solid var(--border);border-radius:10px;padding:13px 14px;}
+  .problem-card .pnum{font-size:11px;color:var(--muted);font-weight:700;}
+  .problem-card .pname{font-size:13.5px;font-weight:700;margin:3px 0 6px;}
+  .problem-card .ptxt{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+  .rule-edit-row td{background:var(--navy-bg);color:var(--navy-text);font-size:12px;line-height:1.5;}
+  .level-grid{display:flex;gap:12px;margin-bottom:16px;}
+  .level-card{flex:1;border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .level-card b{font-size:13px;}
+  .level-card p{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5;}
+
+  /* choice-based scenario page */
+  .choice-row{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap;}
+  .choice-card{flex:1;min-width:200px;border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--card);cursor:pointer;text-align:left;}
+  .choice-card:hover{border-color:var(--ink);}
+  .choice-card.selected{border-color:var(--ink);border-width:2px;background:var(--navy-bg);}
+  .choice-card .ctag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;margin-bottom:7px;}
+  .choice-card .cans{font-size:13.5px;font-weight:600;font-family:ui-monospace,monospace;}
+  .empty-hint{font-size:13px;color:var(--muted);padding:30px 0;text-align:center;border:1px dashed var(--border);border-radius:10px;}
+
+  /* ================= 모바일 대응 (700px 이하) ================= */
+  @media (max-width: 700px){
+    .wrap{padding:16px 12px 40px;}
+    h1{font-size:20px;}
+    .topnav{flex-wrap:wrap;}
+    .topnav button{flex:1 1 auto;font-size:12px;padding:9px 8px;white-space:nowrap;}
+    .kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px;}
+    .kpi-value{font-size:20px;}
+    .kpi-grid-3{flex-direction:column;}
+    .grid-2{grid-template-columns:1fr;}
+    .row{flex-direction:column;}
+    table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap;}
+    .heat-table td.cell{height:52px;font-size:13px;}
+    .heat-table th.rowlabel{width:80px;font-size:11px;}
+    .tabbar{flex-direction:column;}
+    .choice-row{flex-direction:column;}
+    .choice-card{min-width:0;}
+    .bubble{max-width:88%;}
+    .grid-2 .card{overflow-x:auto;}
+    .problem-grid{grid-template-columns:1fr;}
+    .level-grid{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brandline">ASK-ME 프로토타입</div>
+  <div class="topnav">
+    <button class="active" onclick="showPage('scenario', this)">학생-인공지능 상호작용 시나리오</button>
+    <button onclick="showPage('dashboard', this)">오류 패턴 대시보드</button>
+    <button onclick="showPage('register', this)">문항·규칙 설정 및 학급 운영</button>
+  </div>
+
+  <!-- ================= PAGE 1: SCENARIO ================= -->
+  <div class="page active" id="page-scenario">
+    <div class="eyebrow">ASK-ME 설계 시연 · 심볼릭 인공지능의 규칙 기반 판단과 생성형 인공지능의 발화 생성을 분리하여 표시</div>
+    <h1>학생-인공지능 상호작용 시나리오</h1>
+    <p style="font-size:13px;color:var(--muted);margin:-8px 0 16px;">대표 문항 3개 중 하나를 고르고, 학생이 어떻게 답했다고 가정할지 선택하면 규칙 기반 판단과 그에 따른 인공지능 발화가 순서대로 나타납니다.</p>
+
+    <div class="tabbar">
+      <button class="active" onclick="selectProblem('p2', this)"><div class="t1">문항 2 · 색종이 나누기</div><div class="t2">문제 이해 · 수식화</div></button>
+      <button onclick="selectProblem('p5', this)"><div class="t1">문항 5 · 체험학습 버스</div><div class="t2">해석·검토</div></button>
+      <button onclick="selectProblem('p9', this)"><div class="t1">문항 9 · 도서관 책</div><div class="t2">계산 수행</div></button>
+    </div>
+
+    <div class="problem-box" id="problem-box"></div>
+
+    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;">학생이 이렇게 답했다면?</div>
+    <div class="choice-row" id="choice-row"></div>
+
+    <div id="scenario-output"></div>
+
+    <div class="footnote">심볼릭 인공지능은 교사가 미리 설정한 규칙에 따라 학생의 식·중간 계산·설명과 같은 관찰 가능한 응답만을 근거로 모델링 상태·오류유형·비계 전략·비계 강도를 판단합니다. 생성형 인공지능은 그 판단 결과를 전달받아 전략과 강도를 임의로 바꾸지 않고, 문항 맥락에 맞는 질문·설명 문장만 표현합니다.<br>※ 본 화면은 ASK-ME의 설계 및 작동 방식을 구체적으로 보여주기 위한 연구용 프로토타입이며, 실제 학생 자료나 진단 정확도·학습 효과를 나타내는 결과가 아닙니다.</div>
+  </div>
+
+  <!-- ================= PAGE 2: DASHBOARD ================= -->
+  <div class="page" id="page-dashboard">
+    <div class="eyebrow">ASK-ME 설계 시연 · 교사용</div>
+    <h1>오류 패턴 대시보드</h1>
+    <div class="mock-note">※ 아래 수치는 프로토타입 기능 시연을 위한 가상 데이터입니다. 실제 진단 정확도나 학습 효과를 나타내지 않습니다.</div>
+
+    <div class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label">누적 진단 건수</div>
+        <div class="kpi-value" id="kpi-total">-</div>
+        <div class="kpi-sub">학생 24명 · 지난 7일 · 문항 10종(가상)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">비계 소거 완료율</div>
+        <div class="kpi-value" id="kpi-elimrate">-</div>
+        <div class="kpi-sub">자기 설명 + 유사문항 독립 해결 모두 충족</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">최다 발생 오류유형</div>
+        <div class="kpi-value" id="kpi-toperror" style="font-size:19px;">-</div>
+        <div class="kpi-sub">3개 오류유형 중 가상 비율 기준</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">교사 확인 필요</div>
+        <div class="kpi-value" id="kpi-teachercheck" style="color:var(--coral-text);">-</div>
+        <div class="kpi-sub">규칙 범위 밖 응답 또는 최고 강도·대안 전략 적용 후 추가 판단 필요</div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="badge-round">1</span>모델링 상태 × 오류유형 발생 빈도(가상) — 4개 상태 × 3개 오류유형</div>
+    <div class="grid-2">
+      <div class="card">
+        <table class="heat-table" id="heat-table"></table>
+        <div class="legend">
+          <span><span class="dot" style="background:#fff;border:1px solid var(--border);"></span>적음</span>
+          <span><span class="dot" style="background:var(--amber-line);"></span>보통</span>
+          <span><span class="dot" style="background:var(--coral-line);"></span>많음</span>
+          <span><span class="dot" style="background:var(--gray-hatch);"></span>해당 없음</span>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:4px;">※ 색상은 가상 빈도의 상대적 크기를 시각적으로 구분한 예시이며, 연구에서 설정하거나 검증한 임계값을 의미하지 않습니다.</div>
+      </div>
+
+      <div class="card">
+        <div class="donut-wrap">
+          <svg width="190" height="190" viewBox="0 0 42 42" style="transform:rotate(-90deg);">
+            <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#F6F2E7" stroke-width="7"></circle>
+            <circle id="circle-coral" cx="21" cy="21" r="15.9" fill="transparent" stroke="#D9694F" stroke-width="7" stroke-dasharray="42 58" stroke-dashoffset="0"></circle>
+            <circle id="circle-amber" cx="21" cy="21" r="15.9" fill="transparent" stroke="#E9A23B" stroke-width="7" stroke-dasharray="31 69" stroke-dashoffset="-42"></circle>
+            <circle id="circle-navy" cx="21" cy="21" r="15.9" fill="transparent" stroke="#4A6FA5" stroke-width="7" stroke-dasharray="27 73" stroke-dashoffset="-73"></circle>
+          </svg>
+          <div style="margin-top:-125px;text-align:center;pointer-events:none;">
+            <b style="font-size:20px;display:block;" id="donut-center-total">-</b><span style="font-size:11px;color:var(--muted);">전체 진단(가상)</span>
+          </div>
+          <div style="height:65px;"></div>
+          <ul class="legend-list">
+            <li><span><span class="status-dot" style="background:var(--coral-line);"></span>구조적 형식 오류</span><b id="legend-pct-coral">42%</b></li>
+            <li><span><span class="status-dot" style="background:var(--amber-line);"></span>절차적 연산 오류</span><b id="legend-pct-amber">31%</b></li>
+            <li><span><span class="status-dot" style="background:var(--navy-line);"></span>현실-수학 변환 오류</span><b id="legend-pct-navy">27%</b></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="badge-round">2</span>학생별 최근 현황(가상) — 교사 확인 필요 여부 포함</div>
+    <div class="card">
+      <table>
+        <tr><th>학생</th><th>최근 문항</th><th>모델링 상태</th><th>오류유형</th><th>비계 전략</th><th>비계 강도</th><th>소거 상태</th><th>교사 확인</th></tr>
+        <tbody id="student-table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><span class="badge-round">3</span>규칙 검토 제안 — 교사 최종 결정</div>
+    <div class="alert" style="background:var(--amber-bg);border-color:var(--amber-line);">
+      <b style="color:var(--amber-text);">수식화 × 구조적 형식 오류 — 최고 강도까지 적용한 뒤에도 개선이 없는 가상 사례 반복</b>
+      <p>이 조합에서 단계별 질문 전략을 3단계(직접 비계)까지 적용한 뒤에도 개선되지 않는 가상 사례가 반복되었습니다. 대안 전략(역모델링) 적용 규칙을 검토할 수 있습니다. 위 수치와 사례는 모두 시연용 가상 데이터이며, 실제로 검증된 효과를 의미하지 않습니다. 최종 결정은 교사가 내립니다.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-dark" onclick="goToRules()">규칙 확인하기</button>
+        <button class="btn" onclick="toggleCases()">관련 사례 보기</button>
+        <button class="btn" onclick="keepRule()">현재 규칙 유지</button>
+      </div>
+      <div id="rule-cases" hidden style="margin-top:10px;font-size:12px;color:var(--ink);">예시(가상 누적 사례): 이◯호 학생(문항 3) 외 유사 사례 1건 — 실제 학생 자료가 아닙니다.</div>
+      <div id="rule-keep-msg" hidden style="margin-top:10px;font-size:12px;color:var(--green-text);">현재 규칙을 유지합니다. (교사 확인 기록 · 프로토타입 시연용이며 저장되지 않음)</div>
+    </div>
+
+    <div class="footnote">※ 본 화면은 ASK-ME의 설계 및 작동 방식을 구체적으로 보여주기 위한 연구용 프로토타입이며, 실제 학생 자료나 진단 정확도·학습 효과를 나타내는 결과가 아닙니다. 모든 수치와 학생 정보는 가상입니다.</div>
+  </div>
+
+  <!-- ================= PAGE 3: REGISTER ================= -->
+  <div class="page" id="page-register">
+    <div class="eyebrow">ASK-ME 설계 시연 · 교사용</div>
+    <h1>문항·규칙 설정 및 학급 운영</h1>
+
+    <div class="section-title"><span class="badge-round">1</span>수업 전 — 문항 선택 <span style="font-weight:400;color:var(--muted);font-size:12px;">최종 문항 뱅크 10종</span></div>
+    <div class="problem-grid" id="problem-bank-grid" style="margin-bottom:26px;"></div>
+
+    <div class="section-title" id="rule-strategy-table"><span class="badge-round">2</span>상태 × 오류유형별 비계 전략 확인 <span style="font-weight:400;color:var(--muted);font-size:12px;">교사가 확인·수정</span></div>
+    <div class="card" style="margin-bottom:26px;overflow-x:auto;">
+      <table>
+        <tr><th>모델링 상태</th><th>오류유형</th><th>발생 유형</th><th>우선 전략</th><th>대안 전략</th><th></th></tr>
+        <tbody id="rule-table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><span class="badge-round">3</span>비계 강도 및 소거 기준 확인 <span style="font-weight:400;color:var(--muted);font-size:12px;">교사가 확인·수정</span></div>
+    <div class="level-grid" id="scaffold-level-grid"></div>
+    <div class="card" style="margin-bottom:10px;">
+      <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">비계 강도는 <b>해결 근접도</b>와 <b>오류 변화 양상</b>을 함께 보고 조절합니다. 동일 오류가 반복되는 횟수만으로 강도를 올리지 않습니다.</p>
+      <p style="font-size:12.5px;color:var(--ink);margin:0 0 6px;"><b>비계 소거 기준</b> — 다음 두 조건을 모두 충족해야 소거됩니다.</p>
+      <ul class="check-list" style="margin:0;">
+        <li><span class="checkmark">1</span> 자기 설명 가능 — 자신의 식이 문제 상황과 왜 맞는지 스스로 설명할 수 있음</li>
+        <li><span class="checkmark">2</span> 유사문항 독립 해결 가능 — 힌트 없이 유사한 문항을 스스로 해결할 수 있음</li>
+      </ul>
+      <div style="margin-top:12px;"><button class="btn" onclick="toggleCriteriaEdit()">확인/수정</button></div>
+      <div id="criteria-edit" hidden style="margin-top:10px;font-size:12px;color:var(--navy-text);background:var(--navy-bg);border-radius:8px;padding:10px 12px;">교사 수정 영역(시연용) — 두 기준의 세부 문구나 판단 예시를 교사가 직접 조정할 수 있습니다. 이 화면에서의 변경 내용은 프로토타입 특성상 저장되지 않습니다.</div>
+    </div>
+
+    <div class="section-title"><span class="badge-round">4</span>수업 중 — 실시간 운영 화면(가상) <span style="font-weight:400;color:var(--muted);font-size:12px;">교사는 이 화면만 보며 상태를 확인</span></div>
+    <div class="kpi-grid-3">
+      <div class="card"><div class="kpi-value">24 / 24</div><div class="kpi-sub">참여 학생</div></div>
+      <div class="card"><div class="kpi-value">약 7분</div><div class="kpi-sub">문항당 평균 소요 시간(가상)</div></div>
+      <div class="card"><div class="kpi-value">2명</div><div class="kpi-sub">교사 확인 필요</div></div>
+    </div>
+
+    <div class="row" style="margin-top:16px;align-items:flex-start;">
+      <div style="flex:1;">
+        <div class="alert alert-danger">
+          <b>교사 개입 권장</b>
+          <p>정◯아 학생 — 현재 응답이 설정된 규칙 범위에서 안정적으로 판정되기 어려워 교사 확인 대상으로 전환되었습니다.</p>
+        </div>
+        <div class="alert" style="background:var(--amber-bg);border-color:var(--amber-line);">
+          <b style="color:var(--amber-text);">참고</b>
+          <p>규칙으로 판단하기 어려운 비정형 응답은 자동으로 "판정 보류 · 교사 확인 필요" 상태로 전환되어 전달됩니다.</p>
+        </div>
+      </div>
+      <div class="card" style="flex:1.4;overflow-x:auto;">
+        <table>
+          <tr><th>학생</th><th>상태</th><th>현재 모델링 상태</th><th>비계 강도 / 소거</th></tr>
+          <tbody id="class-live-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-title"><span class="badge-round">5</span>기존 수업 자료·평가와의 연동</div>
+    <div class="card" style="margin-bottom:26px;">
+      <ul class="check-list">
+        <li><span class="checkmark">✓</span> 학생별 모델링 상태·오류유형 및 비계 적용 이력을 확인하여 이후 수업 설계와 개별 피드백에 참고할 수 있습니다.</li>
+        <li><span class="checkmark">✓</span> 이 방법은 차시 전체가 아닌 일부 시간(도입 또는 개별 연습 구간)에만 부분 적용도 가능</li>
+      </ul>
+    </div>
+
+    <div class="section-title"><span class="badge-round">6</span>수업 후 환류</div>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="step-card">
+        <h4>학급 단위 상태·오류 패턴 확인</h4>
+        <p>오류 패턴 대시보드에서 학급 전체의 모델링 상태·오류유형 분포를 다시 확인합니다.</p>
+        <button class="btn" onclick="var b=document.querySelectorAll('.topnav button')[1];showPage('dashboard', b);">대시보드로 이동</button>
+      </div>
+      <div class="step-card">
+        <h4>비계 적용 및 소거 현황 확인</h4>
+        <p>학생별로 어떤 전략·강도가 적용되었는지, 소거 조건을 충족했는지를 확인합니다.</p>
+      </div>
+      <div class="step-card">
+        <h4>교사의 규칙 수정·고도화</h4>
+        <p>위 ②, ③단계의 규칙을 검토하고 필요하면 교사가 직접 수정합니다. 최종 수정 권한은 항상 교사에게 있습니다.</p>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:4px 0 0;">메타인지 질문은 비계 소거 검증(자기 설명 + 유사문항 독립 해결)을 모두 통과한 학생에게만 제공됩니다.</p>
+
+    <div class="footnote">※ 본 화면은 ASK-ME의 설계 및 작동 방식을 구체적으로 보여주기 위한 연구용 프로토타입이며, 실제 학생 자료나 진단 정확도·학습 효과를 나타내는 결과가 아닙니다. 소요시간·참여 학생 수 등은 모두 가상 예시입니다.</div>
+  </div>
+
+</div>
+
+<script>
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.topnav button').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+}
+
+/* ===================== 문항 뱅크 (최종 10문항) ===================== */
+var PROBLEMS = [
+  {id:1, name:'기본형(색종이)', problem:'문구점에서 색종이를 한 묶음에 8장씩 3묶음 사고, 낱장으로 6장을 더 샀습니다. 이 중에서 12장을 사용했다면 남은 색종이는 몇 장입니까?', answer:'8×3+6-12 = 18(장)', state:'전 과정', focus:'정상 수행 / 절차적 연산 오류', scaffold:'단계별 질문 · 소거 확인'},
+  {id:2, name:'수량 관계 해석형(색종이 나누기)', problem:'체험 활동을 위해 색종이를 한 묶음에 25장씩 4묶음 준비했습니다. 이 중 16장은 교사가 따로 사용하고, 나머지를 6개 모둠에 똑같이 나누어 주려고 합니다. 한 모둠에 몇 장씩 줄 수 있습니까?', answer:'(25×4-16)÷6 = 14(장)', state:'문제 이해 · 수식화', focus:'현실-수학 변환 오류 / 구조적 형식 오류', scaffold:'단순화·구조화 · 단계별 질문'},
+  {id:3, name:'전체를 구한 뒤 나누기(볼펜 나누기)', problem:'볼펜이 한 상자에 12자루씩 3상자 있고, 낱개로 12자루가 더 있습니다. 이 볼펜을 4명이 똑같이 나누어 가지려고 합니다. 한 명이 몇 자루씩 가지게 됩니까?', answer:'(12×3+12)÷4 = 12(자루)', state:'수식화', focus:'구조적 형식 오류', scaffold:'역모델링 · 단계별 질문'},
+  {id:4, name:'나머지의 현실적 해석-버림(쿠키 포장)', problem:'빵집에서 오전에 쿠키 35개, 오후에 쿠키 26개를 만들었습니다. 쿠키를 한 상자에 8개씩 담아 8개가 모두 채워진 상자만 판매하려고 합니다. 판매할 수 있는 상자는 몇 상자입니까?', answer:'(35+26)÷8 = 7…5 → 7상자', state:'해석·검토', focus:'현실-수학 변환 오류', scaffold:'역모델링'},
+  {id:5, name:'나머지의 현실적 해석-올림(체험학습 버스)', problem:'체험학습을 위해 5학년 학생 84명과 인솔 교사 4명이 버스를 타고 이동합니다. 버스 한 대에는 16명이 앉을 수 있습니다. 모든 사람이 앉아서 가려면 버스는 몇 대 필요합니까?', answer:'(84+4)÷16 = 5…8 → 6대', state:'해석·검토', focus:'현실-수학 변환 오류', scaffold:'역모델링'},
+  {id:6, name:'두 종류의 비용(놀이공원)', problem:'놀이공원 자유이용권은 한 장에 15,000원이고, 음료수는 한 병에 2,000원입니다. 승우네 가족 4명이 자유이용권을 사고 음료수를 3병 샀습니다. 모두 얼마를 내야 합니까?', answer:'15,000×4+2,000×3 = 66,000(원)', state:'수식화 · 계산 수행', focus:'구조적 형식 오류 / 절차적 연산 오류', scaffold:'단계별 질문'},
+  {id:7, name:'단계별 요금제 모델링형(게임기 대여)', problem:'게임기 대여점에서 처음 1시간은 3,000원이고, 그 다음부터는 30분마다 1,000원씩 추가됩니다. 민서가 게임기를 2시간 30분 동안 빌렸다면 얼마를 내야 합니까?', answer:'3,000+1,000×3 = 6,000(원)', state:'문제 이해 · 수식화', focus:'현실-수학 변환 오류', scaffold:'단순화·구조화'},
+  {id:8, name:'자기점검·비판적 사고형(거스름돈)', problem:'현우는 900원짜리 지우개 3개를 사고 5,000원을 냈습니다. 한 친구가 "5,000-900×3 = 4,100×3 = 12,300"으로 계산했습니다. 이 풀이가 맞는지 판단하고, 잘못된 부분을 설명하세요.', answer:'틀림. 5,000-900×3 = 2,300(원)', state:'해석·검토', focus:'구조적 형식 오류', scaffold:'역모델링'},
+  {id:9, name:'계산 수행 오류 관찰형(도서관 책)', problem:'도서관에는 책이 한 칸에 23권씩 4칸 있고, 책상 위에 17권이 더 있습니다. 이 중 38권을 학생들이 빌려 갔다면 남은 책은 몇 권입니까?', answer:'23×4+17-38 = 71(권)', state:'계산 수행', focus:'절차적 연산 오류', scaffold:'단계별 질문'},
+  {id:10, name:'전체 비용을 묶어 빼기(문구점 잔액)', problem:'지우는 10,000원을 가지고 문구점에 갔습니다. 1,200원짜리 공책 3권과 800원짜리 연필 2자루를 샀다면 남은 돈은 얼마입니까?', answer:'10,000-(1,200×3+800×2) = 4,800(원)', state:'수식화', focus:'구조적 형식 오류', scaffold:'역모델링'}
+];
+function getProblem(id){
+  var found=null;
+  PROBLEMS.forEach(function(p){ if(p.id===id) found=p; });
+  return found;
+}
+
+/* ===================== 4개 모델링 상태 × 3개 오류유형 규칙 ===================== */
+var STATES = ['문제 이해','수식화','계산 수행','해석·검토'];
+var ERROR_COLS = [
+  {key:'현실-수학 변환 오류', label:'현실-수학<br>변환 오류', color:'navy'},
+  {key:'구조적 형식 오류', label:'구조적<br>형식 오류', color:'coral'},
+  {key:'절차적 연산 오류', label:'절차적<br>연산 오류', color:'amber'}
+];
+var ERROR_COLOR = {};
+ERROR_COLS.forEach(function(c){ ERROR_COLOR[c.key] = c.color; });
+
+var RULE_MATRIX = [
+  {state:'문제 이해', error:'현실-수학 변환 오류', occ:'주 발생', strategy:'단순화·구조화', alt:'단계별 질문', freq:12},
+  {state:'문제 이해', error:'구조적 형식 오류', occ:'예방적 개입', strategy:'단순화·구조화', alt:'—', freq:null},
+  {state:'문제 이해', error:'절차적 연산 오류', occ:'해당 없음', strategy:null, alt:null, freq:null},
+  {state:'수식화', error:'현실-수학 변환 오류', occ:'문제 이해로 재진입', strategy:'역모델링', alt:'단순화·구조화', freq:5},
+  {state:'수식화', error:'구조적 형식 오류', occ:'주 발생', strategy:'단계별 질문', alt:'역모델링', freq:33},
+  {state:'수식화', error:'절차적 연산 오류', occ:'해당 없음', strategy:null, alt:null, freq:null},
+  {state:'계산 수행', error:'현실-수학 변환 오류', occ:'해당 없음', strategy:null, alt:null, freq:null},
+  {state:'계산 수행', error:'구조적 형식 오류', occ:'수식화로 재진입', strategy:'역모델링', alt:'단계별 질문', freq:3},
+  {state:'계산 수행', error:'절차적 연산 오류', occ:'주 발생', strategy:'단계별 질문', alt:'역모델링', freq:26},
+  {state:'해석·검토', error:'현실-수학 변환 오류', occ:'원인 상태로 재진입', strategy:'역모델링', alt:'단순화·구조화', freq:9},
+  {state:'해석·검토', error:'구조적 형식 오류', occ:'원인 상태(수식화 등)로 재진입', strategy:'역모델링', alt:'단계별 질문', freq:4},
+  {state:'해석·검토', error:'절차적 연산 오류', occ:'계산 수행으로 재진입', strategy:'단계별 질문', alt:'역모델링', freq:4}
+];
+function findRule(state, error){
+  var found=null;
+  RULE_MATRIX.forEach(function(r){ if(r.state===state && r.error===error) found=r; });
+  return found;
+}
+function errorTotal(errorKey){
+  var sum=0;
+  RULE_MATRIX.forEach(function(r){ if(r.error===errorKey && typeof r.freq==='number') sum+=r.freq; });
+  return sum;
+}
+
+/* ===================== 비계 강도 3단계 / 소거 기준 ===================== */
+var SCAFFOLD_LEVELS = [
+  {name:'1단계 · 간접 유도', desc:'동일 오류가 반복되어도 해결 근접도가 높을 때 적용합니다. 스스로 알아차리도록 되묻는 질문 위주로 구성합니다.'},
+  {name:'2단계 · 단서 제공', desc:'해결 근접도가 중간이거나 오류가 좁혀지지 않을 때 적용합니다. 문제 상황의 일부 조건이나 구간을 짚어주는 단서를 제공합니다.'},
+  {name:'3단계 · 직접 비계', desc:'해결 근접도가 낮거나 2단계 단서에도 변화가 없을 때 적용합니다. 다음에 해야 할 절차를 구체적으로 안내합니다.'}
+];
+
+/* ===================== 가상 대시보드 데이터 ===================== */
+var MOCK_DASHBOARD = {totalCount:96, elimRate:'58%', topError:'구조적 형식 오류', teacherCheck:2};
+
+var MOCK_STUDENTS = [
+  {name:'이◯호', problem:'문항 3 · 볼펜 나누기', state:'수식화', error:'구조적 형식 오류', strategy:'단계별 질문', level:'3단계 · 직접 비계', elim:'강도 조절 중', teacher:false},
+  {name:'이◯은', problem:'문항 9 · 도서관 책', state:'계산 수행', error:'절차적 연산 오류', strategy:'단계별 질문', level:'1단계 · 간접 유도', elim:'소거 완료', teacher:false},
+  {name:'박◯준', problem:'문항 2 · 색종이 나누기', state:'문제 이해', error:'현실-수학 변환 오류', strategy:'단순화·구조화', level:'1단계 · 간접 유도', elim:'자기 설명 확인 중', teacher:false},
+  {name:'최◯현', problem:'문항 8 · 거스름돈', state:'해석·검토', error:'구조적 형식 오류', strategy:'역모델링(대안 전략)', level:'3단계 · 직접 비계', elim:'소거 보류', teacher:true, teacherNote:'최고 강도 및 대안 전략 적용 후에도 개선 미확인'},
+  {name:'한◯서', problem:'문항 5 · 체험학습 버스', state:'해석·검토', error:'현실-수학 변환 오류', strategy:'역모델링', level:'2단계 · 단서 제공', elim:'유사문항 확인 중', teacher:false},
+  {name:'정◯아', problem:'문항 6 · 놀이공원', state:'판정 보류', error:'판정 보류', strategy:'—', level:'—', elim:'검증 전', teacher:true, teacherNote:'규칙 범위 밖 응답'}
+];
+
+var CLASS_LIVE = [
+  {name:'이◯호', status:'막힘', color:'coral', state:'수식화', level:'3단계 · 직접 비계 (강도 조절 중)'},
+  {name:'이◯은', status:'완료', color:'green', state:'해석·검토', level:'소거 완료'},
+  {name:'박◯준', status:'진행 중', color:'amber', state:'문제 이해', level:'1단계 · 간접 유도 (자기 설명 확인 중)'},
+  {name:'최◯현', status:'막힘', color:'coral', state:'해석·검토', level:'3단계 · 직접 비계 (대안 전략 적용 후 교사 확인)'},
+  {name:'한◯서', status:'진행 중', color:'amber', state:'해석·검토', level:'2단계 · 단서 제공 (유사문항 확인 중)'},
+  {name:'정◯아', status:'교사 확인', color:'coral', state:'판정 보류', level:'규칙 범위 밖 응답 · 교사 확인 필요'}
+];
+
+/* ===================== 대표 시나리오 3종 ===================== */
+var SCENARIOS = {
+  p2: {
+    problemId: 2,
+    options: [
+      { key:'a', tag:'현실-수학 변환 오류', studentAnswer:'25×4÷6',
+        steps:[
+          {type:'judgment', state:'문제 이해', error:'현실-수학 변환 오류', occ:'주 발생', strategy:'단순화·구조화', level:'1단계 · 간접 유도'},
+          {type:'ai', text:'전체 색종이에서 모둠에 나누기 전에 먼저 사용되는 색종이는 몇 장이었지?'},
+          {type:'student', text:'음... 25×4가 전체니까 100장인데, 거기서 나누면 되는 거 아니에요?'},
+          {type:'judgment', state:'문제 이해', error:'현실-수학 변환 오류', occ:'주 발생(동일 오류 반복)', strategy:'단순화·구조화', level:'2단계 · 단서 제공', note:'동일한 오류가 반복되고 해결 근접도가 낮아 비계 강도를 2단계로 높입니다.'},
+          {type:'ai', text:'전체 100장에서 교사가 사용하는 16장을 먼저 제외해야 해. 그다음 무엇을 해야 할까?'},
+          {type:'student', text:'아! 100에서 16을 빼고 그걸 6으로 나누면 되는 거네요. (100-16)÷6!'},
+          {type:'judgment', state:'수식화', error:null, occ:'정상 수행(해결 근접도 높음)', note:'식의 구조가 적절하게 구성되어 계산 수행 단계로 이동합니다.'},
+          {type:'ai', text:'좋아. 이제 그 식을 계산해서 한 모둠에 몇 장씩 줄 수 있는지 구해볼까?'},
+          {type:'student', text:'100-16=84이고, 84÷6=14니까 한 모둠에 14장씩 줄 수 있어요.'},
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행', note:'계산 결과가 문제 상황과 일치함을 확인하여 현재 문항 해결을 완료했습니다.'}
+        ], elimKey:'p2' },
+      { key:'b', tag:'구조적 형식 오류', studentAnswer:'25×4-16÷6',
+        steps:[
+          {type:'judgment', state:'수식화', error:'구조적 형식 오류', occ:'주 발생', strategy:'단계별 질문', level:'1단계 · 간접 유도'},
+          {type:'ai', text:'6개 모둠으로 나누는 것은 16장만 나누는 걸까, 16장을 뺀 뒤 남은 전체를 나누는 걸까?'},
+          {type:'student', text:'16장을 뺀 뒤 남은 전체를 나누는 거예요! 그럼 (25×4-16)÷6으로 묶어야겠네요.'},
+          {type:'judgment', state:'수식화', error:null, occ:'정상 수행(해결 근접도 높음)', note:'괄호 구조를 스스로 수정하여 계산 수행 단계로 이동합니다.'},
+          {type:'ai', text:'맞아. 이제 그 식을 계산해서 한 모둠에 몇 장씩 받는지 확인해볼까?'},
+          {type:'student', text:'25×4=100, 100-16=84, 84÷6=14니까 14장이에요.'},
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행', note:'식의 구조를 수정한 뒤 계산과 결과 확인까지 완료했습니다.'}
+        ], elimKey:'p2' },
+      { key:'c', tag:'정답', studentAnswer:'(25×4-16)÷6 = 14',
+        steps:[
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행', note:'오류 없이 정답에 도달했습니다.'},
+          {type:'ai', text:'정답을 확인했어. 이제 도움 없이 이 문제를 이해하고 해결했는지 확인해보자.'}
+        ], elimKey:'p2' },
+      { key:'d', tag:'판정 보류', studentAnswer:'잘 모르겠어요',
+        steps:[
+          {type:'judgment', hold:true, occ:'판정 보류 · 교사 확인 필요', note:'현재 응답만으로는 상태와 오류유형을 규칙에 따라 판정하기 어렵습니다. 생성형 인공지능에 전달할 판단 결과가 없어 발화를 생성하지 않으며, 교사 확인 대상으로 전환됩니다.'}
+        ] }
+    ]
+  },
+  p5: {
+    problemId: 5,
+    options: [
+      { key:'a', tag:'현실-수학 변환 오류', studentAnswer:'(84+4)÷16 = 5…8 → 5대',
+        steps:[
+          {type:'judgment', state:'해석·검토', error:'현실-수학 변환 오류', occ:'원인 상태로 재진입 필요', strategy:'역모델링', level:'1단계 · 간접 유도'},
+          {type:'ai', text:'버스 5대에 80명이 앉으면 아직 몇 명이 남을까? 남은 사람들도 모두 앉을 수 있을까?'},
+          {type:'student', text:'앗, 8명이 남아요! 그럼 버스가 한 대 더 필요하니까 6대예요.'},
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행(해결 근접도 높음)', note:'나머지 인원을 실제 상황으로 되돌려 확인한 뒤 올바른 결론에 도달했습니다.'}
+        ], elimKey:'p5' },
+      { key:'b', tag:'현실-수학 변환 오류', studentAnswer:'84÷16 = 5…4 → 6대',
+        steps:[
+          {type:'judgment', state:'문제 이해', error:'현실-수학 변환 오류', occ:'해석·검토에서 문제 이해로 재진입', strategy:'단순화·구조화', level:'1단계 · 간접 유도', note:'최종 답은 6대로 일치하지만 인솔 교사 4명이 전체 인원 계산에서 빠져 있습니다. 결과가 같아도 과정의 오류는 별도로 판단합니다.'},
+          {type:'ai', text:'버스를 타는 사람은 학생뿐일까? 문제에 등장하는 사람을 모두 세어볼까?'},
+          {type:'student', text:'아, 인솔 선생님 4명도 같이 타니까 84+4=88명이에요! 88÷16=5…8이니까 6대 맞아요.'},
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행(해결 근접도 높음)', note:'전체 인원을 다시 파악한 뒤 나머지 인원 처리까지 올바르게 수행했습니다.'}
+        ], elimKey:'p5' },
+      { key:'c', tag:'정답', studentAnswer:'(84+4)÷16 = 5…8 → 6대',
+        steps:[
+          {type:'judgment', state:'해석·검토', error:null, occ:'정상 수행', note:'오류 없이 정답에 도달했습니다.'},
+          {type:'ai', text:'정답을 확인했어. 이제 도움 없이 문제의 조건을 설명하고 비슷한 상황에도 적용할 수 있는지 확인해보자.'}
+        ], elimKey:'p5' }
+    ]
+  },
+  p9: {
+    problemId: 9,
+    options: [
+      { key:'a', tag:'절차적 연산 오류', studentAnswer:'23×4=82 → 82+17-38=61',
+        steps:[
+          {type:'judgment', state:'계산 수행', error:'절차적 연산 오류', occ:'주 발생', strategy:'단계별 질문', level:'1단계 · 간접 유도'},
+          {type:'ai', text:'식은 잘 세웠어. 먼저 23×4만 다시 계산해볼까?'},
+          {type:'student', text:'음... 82 맞는 것 같은데요?'},
+          {type:'judgment', state:'계산 수행', error:'절차적 연산 오류', occ:'주 발생(동일 오류 반복)', strategy:'단계별 질문', level:'2단계 · 단서 제공', note:'동일한 계산 오류가 반복되고 해결 근접도가 낮아 비계 강도를 2단계로 높입니다.'},
+          {type:'ai', text:'23을 20과 3으로 나누어 20×4와 3×4를 각각 계산한 뒤 더해볼까?'},
+          {type:'student', text:'20×4=80, 3×4=12, 80+12=92네요! 92+17-38=71이에요!'},
+          {type:'judgment', state:'계산 수행', error:null, occ:'정상 수행(해결 근접도 높음)', note:'자릿값을 나누어 계산하는 단서를 적용한 뒤 올바른 결과에 도달했습니다.'}
+        ], elimKey:'p9' },
+      { key:'b', tag:'정답', studentAnswer:'23×4+17-38 = 71',
+        steps:[
+          {type:'judgment', state:'계산 수행', error:null, occ:'정상 수행', note:'오류 없이 정답에 도달했습니다.'},
+          {type:'ai', text:'정답을 확인했어. 이제 계산 과정을 스스로 설명하고 비슷한 문제도 해결할 수 있는지 확인해보자.'}
+        ], elimKey:'p9' },
+      { key:'c', tag:'판정 보류', studentAnswer:'그냥 모르겠어요, 어려워요',
+        steps:[
+          {type:'judgment', hold:true, occ:'판정 보류 · 교사 확인 필요', note:'문항과 직접 관련된 식이나 계산 정보가 없어 규칙에 따라 상태와 오류유형을 판정하기 어렵습니다. 교사 확인 대상으로 전환됩니다.'}
+        ] }
+    ]
+  }
+};
+
+/* ===================== 소거 검증용 데이터(유사문항은 모두 최종 10문항 중에서 사용) ===================== */
+var ELIM_DATA = {
+  p2: {
+    pairId: 3,
+    selfExplain:{
+      question:'왜 이 식이 문제 상황에 맞는지 자신의 말로 설명해 보세요.',
+      met:'"교사가 쓰는 16장은 모둠에 나눠줄 수 없으니까 먼저 전체에서 빼야 해요. 그다음 남은 걸 6모둠이 나누는 거라서 (25×4-16)을 먼저 묶었어요."',
+      notMet:'"그냥 계산해보니까 14가 나와서 맞는 것 같아요."'
+    },
+    similar:{
+      success:'(12×3+12)÷4 = 48÷4 = 12(자루) — 전체를 먼저 구한 뒤 나누는 구조를 스스로 적용함',
+      fail:'12×3+12÷4 = 36+3 = 39(자루) — 전체를 구하지 않고 낱개 12를 먼저 나눠버림'
+    },
+    metacognitive:'이번 문제에서 네가 헷갈렸던 부분은 어디였어? 다음에 비슷한 문제를 풀 때 가장 먼저 확인할 것은 무엇일까?'
+  },
+  p5: {
+    pairId: 4,
+    selfExplain:{
+      question:'나머지 인원을 왜 그렇게 처리했는지 자신의 말로 설명해 보세요.',
+      met:'"사람은 남겨두고 갈 수 없으니까 8명이 남으면 버스를 한 대 더 써야 해요. 그래서 몫에 1을 더했어요."',
+      notMet:'"나누니까 5.5가 나와서 반올림해서 6대라고 했어요."'
+    },
+    similar:{
+      success:'(35+26)÷8 = 61÷8 = 7…5 → 7상자 — 8개가 다 채워진 상자만 판매할 수 있다는 조건에 맞게 나머지를 버림',
+      fail:'61÷8 = 7…5 → 반올림하여 8상자 — 채워지지 않은 상자까지 판매 가능한 것으로 잘못 처리'
+    },
+    metacognitive:'문항 4(쿠키 포장)와 문항 5(체험학습 버스)는 둘 다 나머지가 남았는데 처리 방법이 달랐어. 왜 다르게 처리해야 했는지 설명해볼까?'
+  },
+  p9: {
+    pairId: 1,
+    selfExplain:{
+      question:'어느 단계에서 실수가 있었는지 자신의 말로 설명해 보세요.',
+      met:'"23×4를 할 때 20×4랑 3×4를 따로 계산 안 하고 암산으로 하다가 숫자를 잘못 봤어요. 나눠서 계산하니까 정확했어요."',
+      notMet:'"그냥 다시 계산하니까 71이 나왔어요."'
+    },
+    similar:{
+      success:'8×3+6-12 = 24+6-12 = 18(장) — 순서대로 정확하게 계산함',
+      fail:'8×3+6-12 = 8×9-12 = 60 — 곱셈과 덧셈의 순서를 혼동함'
+    },
+    metacognitive:'계산을 다시 할 때 어떤 방법을 쓰면 실수를 줄일 수 있을까? 다음에도 그 방법을 쓸 수 있을까?'
+  }
+};
+
+var currentProblem = 'p2';
+var elimCurrent = null;
+var elimState = {self:null, similar:null};
+
+function errorChipStyle(key){
+  if(key==='정답') return 'background:var(--green-bg);color:var(--green-text);';
+  if(key==='판정 보류' || key==='—') return 'background:var(--gray-hatch);color:var(--muted);';
+  var c = ERROR_COLOR[key] || 'coral';
+  return 'background:var(--'+c+'-bg);color:var(--'+c+'-text);';
+}
+
+function selectProblem(key, btn){
+  currentProblem = key;
+  document.querySelectorAll('.tabbar button').forEach(function(b){b.classList.remove('active');});
+  if(btn) btn.classList.add('active');
+  var sc = SCENARIOS[key];
+  var p = getProblem(sc.problemId);
+  document.getElementById('problem-box').innerHTML =
+    '<div class="lbl">제시 문항 — 문항 '+p.id+' · '+p.name+'</div><div class="txt">'+p.problem+'</div>'+
+    '<div class="chip-row"><span class="chip">모델링 상태: '+p.state+'</span><span class="chip">주요 진단 초점: '+p.focus+'</span></div>';
+  var choiceHtml = sc.options.map(function(opt){
+    return '<div class="choice-card" id="choice-'+opt.key+'" onclick="selectOption(\''+key+'\',\''+opt.key+'\', this)">'+
+      '<span class="ctag" style="'+errorChipStyle(opt.tag)+'">'+opt.tag+'</span>'+
+      '<div class="cans">'+opt.studentAnswer+'</div></div>';
+  }).join('');
+  document.getElementById('choice-row').innerHTML = choiceHtml;
+  document.getElementById('scenario-output').innerHTML = '<div class="empty-hint">위에서 학생의 응답 하나를 선택하면, 규칙 기반 판단과 그에 따른 인공지능 발화가 순서대로 나타납니다.</div>';
+}
+
+function judgmentCardHtml(step){
+  var holdCls = step.hold ? ' hold' : '';
+  var rows = '';
+  if(step.hold){
+    rows += '<tr><th>판단 결과</th><td>'+step.occ+'</td></tr>';
+  } else {
+    rows += '<tr><th>모델링 상태</th><td>'+step.state+'</td></tr>';
+    rows += '<tr><th>오류유형</th><td>'+(step.error || '오류 없음 · 정상 수행')+'</td></tr>';
+    rows += '<tr><th>발생 유형</th><td>'+step.occ+'</td></tr>';
+    if(step.strategy){ rows += '<tr><th>선택 전략</th><td>'+step.strategy+'</td></tr>'; }
+    if(step.level){ rows += '<tr><th>비계 강도</th><td>'+step.level+'</td></tr>'; }
+  }
+  return '<div class="judgment-card'+holdCls+'">'+
+      '<div class="judgment-head">심볼릭 인공지능 · 규칙 기반 판단</div>'+
+      '<table>'+rows+'</table>'+
+      (step.note ? '<div class="judgment-note">'+step.note+'</div>' : '')+
+    '</div>';
+}
+
+function renderStep(step){
+  if(step.type==='student'){
+    return '<div class="bubble-row"><div class="bubble bubble-student">'+step.text+'</div></div>';
+  }
+  if(step.type==='judgment'){
+    return judgmentCardHtml(step);
+  }
+  if(step.type==='ai'){
+    return '<div class="ai-label">생성형 인공지능 발화</div><div class="bubble-row"><div class="bubble bubble-ai">'+step.text+'</div></div>';
+  }
+  return '';
+}
+
+function selectOption(scenarioKey, optKey, btn){
+  document.querySelectorAll('.choice-card').forEach(function(c){c.classList.remove('selected');});
+  btn.classList.add('selected');
+  var sc = SCENARIOS[scenarioKey];
+  var opt = sc.options.filter(function(o){return o.key===optKey;})[0];
+  var html = '<div class="bubble-row"><div class="bubble bubble-student">'+opt.studentAnswer+'</div></div>';
+  html += opt.steps.map(renderStep).join('');
+  var out = document.getElementById('scenario-output');
+
+  if(opt.elimKey){
+    elimCurrent = ELIM_DATA[opt.elimKey];
+    elimState = {self:null, similar:null};
+    html += renderEliminationBlock(elimCurrent);
+  } else {
+    elimCurrent = null;
+  }
+  out.innerHTML = html;
+}
+
+function renderEliminationBlock(ed){
+  var pairP = getProblem(ed.pairId);
+  return '<div class="elim-box">'+
+      '<h5>비계 소거 검증</h5>'+
+      '<div class="q"><b>① 자기 설명</b> — '+ed.selfExplain.question+'</div>'+
+      '<div class="elim-btns">'+
+        '<button onclick="setElim(\'self\',true)">충족 예시 보기</button>'+
+        '<button onclick="setElim(\'self\',false)">미충족 예시 보기</button>'+
+      '</div>'+
+      '<div id="elim-self-result"></div>'+
+      '<div class="q" style="margin-top:14px;"><b>② 유사문항 독립 해결</b> — <span class="hint-off">힌트 제공 없음 · 문항 '+pairP.id+' · '+pairP.name+'</span></div>'+
+      '<div class="elim-problem"><div class="lbl">유사문항 '+pairP.id+'</div><div class="txt">'+pairP.problem+'</div></div>'+
+      '<div class="elim-btns">'+
+        '<button onclick="setElim(\'similar\',true)">성공 예시 보기</button>'+
+        '<button onclick="setElim(\'similar\',false)">실패 예시 보기</button>'+
+      '</div>'+
+      '<div id="elim-similar-result"></div>'+
+      '<div id="elim-final" style="margin-top:12px;"></div>'+
+    '</div>';
+}
+
+function setElim(dim, val){
+  elimState[dim] = val;
+  var ed = elimCurrent;
+  if(dim==='self'){
+    var txt = val ? ed.selfExplain.met : ed.selfExplain.notMet;
+    document.getElementById('elim-self-result').innerHTML =
+      '<div class="elim-answer">'+txt+'</div><div class="elim-verdict '+(val?'ok':'no')+'">'+(val?'충족':'미충족')+'</div>';
+  } else {
+    var txt2 = val ? ed.similar.success : ed.similar.fail;
+    document.getElementById('elim-similar-result').innerHTML =
+      '<div class="elim-answer">'+txt2+'</div><div class="elim-verdict '+(val?'ok':'no')+'">'+(val?'성공':'실패')+'</div>';
+  }
+  renderElimFinal();
+}
+
+function renderElimFinal(){
+  var el = document.getElementById('elim-final');
+  if(!el) return;
+  if(elimState.self===null || elimState.similar===null){
+    el.innerHTML = '<p style="font-size:12px;color:var(--muted);">두 조건을 모두 확인하면 소거 여부가 판정됩니다.</p>';
+    return;
+  }
+  if(elimState.self===true && elimState.similar===true){
+    el.innerHTML = '<div class="result-box"><p><b>비계 소거 완료 → 메타인지 질문</b></p><p>'+elimCurrent.metacognitive+'</p></div>';
+  } else {
+    el.innerHTML = '<div class="alert" style="background:var(--amber-bg);border-color:var(--amber-line);margin-bottom:0;"><b style="color:var(--amber-text);">비계 소거 보류</b><p>두 조건 중 하나 이상이 충족되지 않아 비계를 소거하지 않습니다. 동일한 모델링 상태와 오류가 지속되는 경우에는 비계 강도 조절 단계로 돌아가며, 학생의 상태 또는 오류유형이 변화한 경우에는 상태·오류를 다시 진단합니다.</p></div>';
+  }
+}
+
+/* ===================== 대시보드 렌더링 ===================== */
+function renderDashboard(){
+  document.getElementById('kpi-total').textContent = MOCK_DASHBOARD.totalCount+'건';
+  document.getElementById('kpi-elimrate').textContent = MOCK_DASHBOARD.elimRate;
+  document.getElementById('kpi-toperror').textContent = MOCK_DASHBOARD.topError;
+  document.getElementById('kpi-teachercheck').textContent = MOCK_DASHBOARD.teacherCheck+'건';
+  document.getElementById('donut-center-total').textContent = MOCK_DASHBOARD.totalCount+'건';
+
+  var html = '<tr><th class="rowlabel"></th>';
+  ERROR_COLS.forEach(function(c){ html += '<th style="text-align:center;">'+c.label+'</th>'; });
+  html += '</tr>';
+  STATES.forEach(function(s){
+    html += '<tr><th class="rowlabel">'+s+'</th>';
+    ERROR_COLS.forEach(function(c){
+      var r = findRule(s, c.key);
+      if(!r || r.occ==='해당 없음'){
+        html += '<td class="cell lvl-none">해당 없음</td>';
+      } else if(typeof r.freq !== 'number'){
+        html += '<td class="cell lvl-low">'+r.occ+'</td>';
+      } else {
+        var lvl = r.freq>=20 ? 'lvl-high' : (r.freq>=8 ? 'lvl-mid' : 'lvl-low');
+        html += '<td class="cell '+lvl+'">'+r.freq+'건<span class="sub">'+r.occ+'</span></td>';
+      }
+    });
+    html += '</tr>';
+  });
+  document.getElementById('heat-table').innerHTML = html;
+
+  /* 오류유형별 실제 발생 빈도 합계에서 도넛 비율을 계산(가상 데이터 기준) */
+  var totalStructural = errorTotal('구조적 형식 오류');
+  var totalProcedural = errorTotal('절차적 연산 오류');
+  var totalRealworld = errorTotal('현실-수학 변환 오류');
+  var sumAll = totalStructural + totalProcedural + totalRealworld;
+  if(sumAll > 0){
+    var pctCoral = Math.round(100*totalStructural/sumAll);
+    var pctAmber = Math.round(100*totalProcedural/sumAll);
+    var pctNavy = 100 - pctCoral - pctAmber;
+    var cCoral = document.getElementById('circle-coral');
+    var cAmber = document.getElementById('circle-amber');
+    var cNavy = document.getElementById('circle-navy');
+    cCoral.setAttribute('stroke-dasharray', pctCoral+' '+(100-pctCoral));
+    cCoral.setAttribute('stroke-dashoffset', '0');
+    cAmber.setAttribute('stroke-dasharray', pctAmber+' '+(100-pctAmber));
+    cAmber.setAttribute('stroke-dashoffset', String(-pctCoral));
+    cNavy.setAttribute('stroke-dasharray', pctNavy+' '+(100-pctNavy));
+    cNavy.setAttribute('stroke-dashoffset', String(-(pctCoral+pctAmber)));
+    document.getElementById('legend-pct-coral').textContent = pctCoral+'%';
+    document.getElementById('legend-pct-amber').textContent = pctAmber+'%';
+    document.getElementById('legend-pct-navy').textContent = pctNavy+'%';
+  }
+
+  var srows = MOCK_STUDENTS.map(function(s){
+    var errChip = '<span class="tag" style="'+errorChipStyle(s.error)+'">'+s.error+'</span>';
+    var teacherCell = s.teacher
+      ? '<span class="tag tag-danger">확인 필요'+(s.teacherNote?(' · '+s.teacherNote):'')+'</span>'
+      : '<span class="tag tag-ok">해당 없음</span>';
+    return '<tr><td><b>'+s.name+'</b></td><td>'+s.problem+'</td><td>'+s.state+'</td><td>'+errChip+'</td><td>'+s.strategy+'</td><td>'+s.level+'</td><td>'+s.elim+'</td><td>'+teacherCell+'</td></tr>';
+  }).join('');
+  document.getElementById('student-table-body').innerHTML = srows;
+}
+
+function goToRules(){
+  var btn = document.querySelectorAll('.topnav button')[2];
+  showPage('register', btn);
+  setTimeout(function(){
+    var el = document.getElementById('rule-strategy-table');
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  }, 50);
+}
+function toggleCases(){ var el=document.getElementById('rule-cases'); el.hidden = !el.hidden; }
+function keepRule(){ var el=document.getElementById('rule-keep-msg'); el.hidden = false; }
+
+/* ===================== 문항·규칙 설정 페이지 렌더링 ===================== */
+function renderProblemBank(){
+  document.getElementById('problem-bank-grid').innerHTML = PROBLEMS.map(function(p){
+    return '<div class="problem-card"><div class="pnum">문항 '+p.id+'</div><div class="pname">'+p.name+'</div>'+
+      '<div class="ptxt">'+p.problem+'</div>'+
+      '<div class="chip-row"><span class="chip">모델링 상태: '+p.state+'</span><span class="chip">주요 진단 초점: '+p.focus+'</span></div></div>';
+  }).join('');
+}
+
+function renderRuleTable(){
+  var html = RULE_MATRIX.map(function(r, idx){
+    var row = '<tr><td>'+r.state+'</td><td>'+r.error+'</td><td>'+r.occ+'</td><td>'+(r.strategy||'해당 없음')+'</td><td>'+(r.alt||'—')+'</td>'+
+      '<td><button class="btn" style="padding:4px 10px;font-size:11px;" onclick="toggleRuleEdit('+idx+')">확인/수정</button></td></tr>';
+    row += '<tr class="rule-edit-row" id="rule-edit-'+idx+'" hidden><td colspan="6">교사 수정 영역(시연용) — 이 조합에 적용할 우선 전략과 대안 전략을 교사가 직접 지정할 수 있습니다. 이 화면에서의 변경 내용은 프로토타입 특성상 저장되지 않습니다.</td></tr>';
+    return row;
+  }).join('');
+  document.getElementById('rule-table-body').innerHTML = html;
+}
+function toggleRuleEdit(idx){
+  var el = document.getElementById('rule-edit-'+idx);
+  el.hidden = !el.hidden;
+}
+function toggleCriteriaEdit(){
+  var el = document.getElementById('criteria-edit');
+  el.hidden = !el.hidden;
+}
+
+function renderScaffoldLevels(){
+  document.getElementById('scaffold-level-grid').innerHTML = SCAFFOLD_LEVELS.map(function(l){
+    return '<div class="level-card"><b>비계 강도 '+l.name+'</b><p>'+l.desc+'</p></div>';
+  }).join('');
+}
+
+function renderClassLive(){
+  document.getElementById('class-live-body').innerHTML = CLASS_LIVE.map(function(s){
+    return '<tr><td>'+s.name+'</td><td><span class="status-dot" style="background:var(--'+s.color+'-line);"></span>'+s.status+'</td><td>'+s.state+'</td><td>'+s.level+'</td></tr>';
+  }).join('');
+}
+
+/* ===================== 초기화 ===================== */
+selectProblem('p2', null);
+document.querySelector('#page-scenario .tabbar button').classList.add('active');
+renderDashboard();
+renderProblemBank();
+renderRuleTable();
+renderScaffoldLevels();
+renderClassLive();
+</script>
+</body>
+</html>
